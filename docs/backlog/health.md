@@ -2,7 +2,7 @@
 
 > `npm run review -- health` が生成。直接編集しない。
 
-生成日: 2026-11-10
+生成日: 2026-12-01
 
 ## 通知
 
@@ -13,7 +13,7 @@
 - 総数 81 / 未了 3（抑止中・実質終了を除く）
 - 優先度（未了）: P1 0 / P2 3 / P3 0
 - 状態: discovered 0 / triaged 2 / in-progress 4 / monitoring 0 / verified 72 / wont-fix 3
-- 未了項目の滞留（updatedAt からの中央値）: 39 日
+- 未了項目の滞留（updatedAt からの中央値）: 60 日
 
 ## 30 日以上動いていない P1
 
@@ -31,12 +31,12 @@
 
 | ID | 周期 | 最終実行 | 経過 | 期限 | 実行回数 | 登録数 | 備考 |
 |---|---|---|---|---|---|---|---|
-| LENS-check-docs-links | weekly | 2026-09-21 | 50 日 | 到来 | 2 | 2 |  |
-| LENS-check-path | on-change | 2026-09-19 | 52 日 | 到来 | 1 | 0 |  |
-| LENS-check-evidence | weekly | 2026-09-25 | 46 日 | 到来 | 1 | 0 |  |
-| LENS-test-quality | monthly | 2026-09-25 | 46 日 | 到来 | 1 | 3 |  |
-| LENS-docs-drift | monthly | 2026-09-25 | 46 日 | 到来 | 2 | 1 |  |
-| LENS-extension-contract | monthly | 2026-09-25 | 46 日 | 到来 | 4 | 2 |  |
+| LENS-check-docs-links | weekly | 2026-09-21 | 71 日 | 到来 | 2 | 2 |  |
+| LENS-check-path | on-change | 2026-09-19 | 73 日 | 到来 | 1 | 0 |  |
+| LENS-check-evidence | weekly | 2026-09-25 | 67 日 | 到来 | 1 | 0 |  |
+| LENS-test-quality | monthly | 2026-09-25 | 67 日 | 到来 | 1 | 3 |  |
+| LENS-docs-drift | monthly | 2026-09-25 | 67 日 | 到来 | 2 | 1 |  |
+| LENS-extension-contract | monthly | 2026-09-25 | 67 日 | 到来 | 4 | 2 |  |
 
 ## 直近のサイクル
 
