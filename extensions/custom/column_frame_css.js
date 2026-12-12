@@ -1,11 +1,26 @@
 //カラムiframe内へ流し込むCSSの本文と、<style>の確保・更新をまとめる。
 //本文は純粋関数で返し、DOMへ触るのは apply だけにする。
 window.opd_custom_column_frame_css = (function(){
-    const BANNER_HIDDEN_CSS = `header[role="banner"]{display:none;}`;
+    const BANNER_HIDDEN_CSS = `header[role="banner"], div:has(> nav[data-bottom-bar]){display:none !important;}`;
+    const NEW_TOP_CSS = `
+        [class*="page-header-inset-top"]:not(:has([role="tab"], textarea, [contenteditable="true"])),
+        [class*="page-header-inset-top"] + .border-b:has(a[href^="/i/lists"]):not(:has([role="tab"])){
+            visibility:hidden; height:0;
+        }
+        [data-top-chrome] button:has([data-icon^="icon-arrow-left"]){visibility:visible;}
+    `;
+    const NEW_POST = 'li[data-index]:has([data-href])';
+    const NEW_MEDIA = ':is(a[data-engagement-action="media"], video)';
+    // 仮想リストが測定できる高さを残し、非表示の中身はレイアウトから外す。
+    function collapse_post(selector){
+        return `${selector}{height:1px;min-height:0;padding:0;border:0;overflow:hidden;}
+            ${selector} > *{display:none !important;}`;
+    }
     const VIEW_MODE_CSS = {
-        //"1": ポストだけ(リポスト等を隠す) / "2": リポスト等だけ(ポストを隠す)
-        "1": `div[data-testid="cellInnerDiv"]:has(div[aria-labelledby]){visibility: hidden; height: 0;}`,
-        "2": `div[data-testid="cellInnerDiv"]:not(:has(div[aria-labelledby])){visibility: hidden; height: 0;}`,
+        "1": `div[data-testid="cellInnerDiv"]:has(div[aria-labelledby]){visibility: hidden; height: 0;}`
+            + collapse_post(`${NEW_POST}:has(${NEW_MEDIA})`),
+        "2": `div[data-testid="cellInnerDiv"]:not(:has(div[aria-labelledby])){visibility: hidden; height: 0;}`
+            + collapse_post(`${NEW_POST}:not(:has(${NEW_MEDIA}))`),
     };
 
     function banner_css(visible){
@@ -37,7 +52,7 @@ window.opd_custom_column_frame_css = (function(){
             return top_parts.join("");
         }
 
-        top_parts.push(`[data-testid="app-bar-back"]{visibility:visible; filter:none;}`);
+        top_parts.push(`[data-testid="app-bar-back"]{visibility:visible; filter:none;}`, NEW_TOP_CSS);
         if(column_type == "home"){
             top_parts.push(`div[role="progressbar"] + div{display:none;}`);
         }

@@ -11,6 +11,7 @@ function loadHelper(){
         dispatchEvent: (event) => dispatched.push(JSON.parse(event.detail)),
     };
     const context = {
+        URL,
         document: {
             addEventListener: (type, listener) => {
                 if(type === "click"){
@@ -222,4 +223,50 @@ test("Alt-click leaves media viewer dispatch disabled and follows the media link
     assert.equal(dispatched.length, 0);
     assert.equal(event.wasStopped(), true);
     assert.equal(event.wasLinkClicked(), true);
+});
+
+function relayVideoEvent({ hasVariant = true } = {}){
+    const event = eventFor([]);
+    const target = event.target;
+    const poster = "https://pbs.twimg.com/media/video.jpg";
+    const photo = "https://pbs.twimg.com/media/quoted.jpg";
+    const video_url = "https://video.twimg.com/video.mp4";
+    const records = new Map([
+        ["video", { id_str: "42", video_info: { __ref: "info" } }],
+        ["info", { variants: hasVariant ? { __refs: ["missing", "variant"] } : {} }],
+        ["variant", { url: video_url, content_type: "video/mp4", bitrate: 1000 }],
+    ]);
+    const relay = { getStore: () => ({ getSource: () => records }) };
+    const media = { __id: "video", type: "video", media_url_https: poster };
+    media.__fragmentOwner = media;
+    target.closest = () => null;
+    target.__reactFiber$fixture = {
+        memoizedProps: { media },
+        return: {
+            memoizedProps: { tweet: { media_entities2: [{ type: "photo", media_url_https: photo }, media] } },
+            return: { memoizedProps: { environment: relay, tweet: { media_entities2: [media] } } },
+        },
+    };
+    return { event, video_url };
+}
+
+test("a new-client quote opens the clicked Relay video with the quote's media list", () => {
+    const { click_listener, dispatched } = loadHelper();
+    const { event, video_url } = relayVideoEvent();
+    click_listener(event);
+    assert.equal(event.wasStopped(), true);
+    assert.equal(dispatched[0].selected_index, 1);
+    assert.equal(dispatched[0].media_info.length, 2);
+    const video = dispatched[0].media_info[1];
+    assert.equal(video.id_str, "42");
+    assert.deepEqual(video.video_info.variants, [{ url: video_url, content_type: "video/mp4", bitrate: 1000 }]);
+    assert.equal(Object.hasOwn(video, "__fragmentOwner"), false);
+});
+
+test("X retains the click when the selected Relay video has no available variants", () => {
+    const { click_listener, dispatched } = loadHelper();
+    const { event } = relayVideoEvent({ hasVariant: false });
+    click_listener(event);
+    assert.equal(event.wasStopped(), false);
+    assert.deepEqual(dispatched, []);
 });

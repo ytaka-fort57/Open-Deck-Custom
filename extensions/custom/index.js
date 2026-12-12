@@ -246,7 +246,9 @@
             return;
         }
         const on_click = function(event){
-            const back_button = event.target?.closest?.('button[data-testid="app-bar-back"]');
+            const back_button = event.target?.closest?.(
+                'button[data-testid="app-bar-back"], [data-top-chrome] button:has([data-icon^="icon-arrow-left"])'
+            );
             if(back_button == null){
                 return;
             }

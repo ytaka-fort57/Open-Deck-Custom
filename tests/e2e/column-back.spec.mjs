@@ -34,10 +34,15 @@ test("column back moves only the column that received the operation", async ({ e
     await backUntilLabel(homeFrame, () => homePost.press("Backspace"), "Home");
     await expect(columnLabel(listFrame)).toHaveAttribute("aria-label", "/status/opd-list");
 
-    //画面上の戻るボタンも、押したカラムだけを戻す
+    // x-web の戻るボタンも、押したカラムだけを戻す。
+    await listFrame.locator('button[data-testid="app-bar-back"]').evaluate((button) => {
+        button.removeAttribute("data-testid");
+        button.parentElement.setAttribute("data-top-chrome", "");
+        button.insertAdjacentHTML("beforeend", '<span data-icon="icon-arrow-left"></span>');
+    });
     await backUntilLabel(
         listFrame,
-        () => listFrame.locator('button[data-testid="app-bar-back"]').click({ timeout: 2_000 }).catch(() => {}),
+        () => listFrame.locator('[data-top-chrome] button').click({ timeout: 2_000 }).catch(() => {}),
         "List 42",
     );
     await expect(columnLabel(homeFrame)).toHaveAttribute("aria-label", "Home");

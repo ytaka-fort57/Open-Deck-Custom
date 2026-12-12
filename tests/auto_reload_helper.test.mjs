@@ -11,7 +11,7 @@ function fiberChain(tail, hops){
     return fiber;
 }
 
-function loadHelper({ region = null, item = null } = {}){
+function loadHelper({ region = null, item = null, section = null } = {}){
     let reload_listener = null;
     const context = {
         console,
@@ -24,6 +24,9 @@ function loadHelper({ region = null, item = null } = {}){
                 if(selector === "li[data-index]"){
                     return item;
                 }
+                if(selector === 'main section[aria-labelledby]'){
+                    return section;
+                }
                 return null;
             },
         },
@@ -35,10 +38,6 @@ function loadHelper({ region = null, item = null } = {}){
             },
         },
         HTMLElement: class HTMLElement {},
-        MutationObserver: class {
-            observe(){}
-        },
-        location: { pathname: "/home", search: "" },
     };
     vm.createContext(context);
     vm.runInContext(readFileSync("extensions/auto_reload_helper.js", "utf8"), context);
@@ -140,4 +139,21 @@ test("a refresh handle past the 40-fiber limit is not called", () => {
 
 test("a missing timeline does not throw and does not call a refresh", () => {
     assert.doesNotThrow(() => loadHelper().reload());
+});
+
+test("an empty x-web timeline reloads through the current React API and never reuses a detached one", () => {
+    const calls = [];
+    const api = { fetchTop({ requestContext }) { calls.push([this === api, requestContext]); } };
+    const section = {
+        __reactFiber$fixture: { memoizedProps: { api: { current: api } } },
+    };
+    const helper = loadHelper({ section });
+    helper.reload();
+    section.__reactFiber$fixture = {};
+    helper.reload();
+    section.__reactFiber$fixture = {
+        memoizedState: { next: { memoizedState: { current: { api } } } },
+    };
+    helper.reload();
+    assert.deepEqual(calls, [[true, "ptr"], [true, "ptr"]]);
 });

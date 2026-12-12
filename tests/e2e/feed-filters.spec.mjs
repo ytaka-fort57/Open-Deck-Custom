@@ -31,3 +31,36 @@ test("list reply filter hides replies to the current profile and keeps other rep
     expect(blockedRequests, "fixture外network request").toEqual([]);
     expect(errors, "console/page errors").toEqual([]);
 });
+
+test("x-web text and media filters collapse only the unwanted virtual posts", async ({ extensionSession }) => {
+    const { context, storage } = extensionSession;
+    const page = await openDeck(context, storage, goldenStorageItems());
+    const sectionId = await sectionIdForType(page, "home");
+    const frame = frameForSection(page, sectionId);
+    await frame.locator("main").evaluate((main) => {
+        main.insertAdjacentHTML("beforeend", `
+            <ul>
+                <li data-index="0"><article data-href="/text">Text post</article></li>
+                <li data-index="1"><article data-href="/media"><a data-engagement-action="media">Photo post</a></article></li>
+                <li data-index="2">Loading indicator</li>
+            </ul>
+            <div><nav data-bottom-bar>Bottom navigation</nav></div>
+        `);
+    });
+    const textPost = frame.locator('[data-href="/text"]');
+    const mediaPost = frame.locator('[data-href="/media"]');
+    const banner = frame.locator("nav[data-bottom-bar]");
+    await expect(textPost).toBeVisible();
+    await expect(mediaPost).toBeHidden();
+    await expect(frame.locator('[data-index="2"]')).toBeVisible();
+    await expect(banner).toBeVisible();
+
+    const column = page.locator(`#${sectionId}`);
+    await column.locator(".dsp_column_settings_btn").click();
+    await column.locator(".opd_tw_view_mode").selectOption("2");
+    await expect(textPost).toBeHidden();
+    await expect(mediaPost).toBeVisible();
+    await column.locator(".dsp_column_settings_panel_close_btn").click();
+    await column.locator(".opd_banner").uncheck();
+    await expect(banner).toBeHidden();
+});

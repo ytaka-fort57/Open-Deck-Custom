@@ -36,11 +36,11 @@ test("profile golden path preserves iframes and round-trips storage", async ({ e
         opd_main_css: ["html{scrollbar-width:thin;}"],
         opd_banner_css: [""],
         opd_top_visible_css: [""],
-        opd_tw_view_mode_css: ['div[data-testid="cellInnerDiv"]:has(div[aria-labelledby]){visibility: hidden; height: 0;}'],
+        opd_tw_view_mode_css: [expect.stringContaining('div[data-testid="cellInnerDiv"]:has(div[aria-labelledby])')],
     };
     const LIST_FRAME_STYLES = {
         opd_main_css: ["html{scrollbar-width:thin;}"],
-        opd_banner_css: ['header[role="banner"]{display:none;}'],
+        opd_banner_css: [expect.stringContaining('header[role="banner"]')],
         opd_top_visible_css: [""],
         opd_tw_view_mode_css: [""],
     };
