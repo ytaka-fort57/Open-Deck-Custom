@@ -225,34 +225,38 @@ test("Alt-click leaves media viewer dispatch disabled and follows the media link
     assert.equal(event.wasLinkClicked(), true);
 });
 
-function relayVideoEvent({ hasVariant = true } = {}){
+function relayVideoEvent({ refs = ["missing", "variant"], inlineVariant = false } = {}){
     const event = eventFor([]);
     const target = event.target;
     const poster = "https://pbs.twimg.com/media/video.jpg";
     const photo = "https://pbs.twimg.com/media/quoted.jpg";
     const video_url = "https://video.twimg.com/video.mp4";
+    const inline_url = "https://video.twimg.com/inline.mp4";
     const records = new Map([
         ["video", { id_str: "42", video_info: { __ref: "info" } }],
-        ["info", { variants: hasVariant ? { __refs: ["missing", "variant"] } : {} }],
+        ["info", { variants: refs ? { __refs: refs } : {} }],
         ["variant", { url: video_url, content_type: "video/mp4", bitrate: 1000 }],
     ]);
     const relay = { getStore: () => ({ getSource: () => records }) };
     const media = { __id: "video", type: "video", media_url_https: poster };
+    if(inlineVariant){
+        media.video_info = { variants: [{ url: inline_url, content_type: "video/mp4" }] };
+    }
     media.__fragmentOwner = media;
     target.closest = () => null;
     target.__reactFiber$fixture = {
         memoizedProps: { media },
         return: {
             memoizedProps: { tweet: { media_entities2: [{ type: "photo", media_url_https: photo }, media] } },
-            return: { memoizedProps: { environment: relay, tweet: { media_entities2: [media] } } },
+            return: { memoizedProps: { environment: refs === null ? undefined : relay, tweet: { media_entities2: [media] } } },
         },
     };
-    return { event, video_url };
+    return { event, video_url, inline_url };
 }
 
-test("a new-client quote opens the clicked Relay video with the quote's media list", () => {
+test("a new-client quote opens the clicked Relay video ahead of inline variants", () => {
     const { click_listener, dispatched } = loadHelper();
-    const { event, video_url } = relayVideoEvent();
+    const { event, video_url } = relayVideoEvent({ inlineVariant: true });
     click_listener(event);
     assert.equal(event.wasStopped(), true);
     assert.equal(dispatched[0].selected_index, 1);
@@ -263,9 +267,25 @@ test("a new-client quote opens the clicked Relay video with the quote's media li
     assert.equal(Object.hasOwn(video, "__fragmentOwner"), false);
 });
 
+for(const { label, refs } of [
+    { label: "all Relay references are missing", refs: ["missing", "also-missing"] },
+    { label: "there are no Relay references", refs: null },
+]){
+    test(`the inline MP4 opens when ${label}`, () => {
+        const { click_listener, dispatched } = loadHelper();
+        const { event, inline_url } = relayVideoEvent({ refs, inlineVariant: true });
+        click_listener(event);
+        assert.equal(event.wasStopped(), true);
+        assert.equal(dispatched[0].selected_index, 1);
+        assert.deepEqual(dispatched[0].media_info[1].video_info.variants, [
+            { url: inline_url, content_type: "video/mp4" },
+        ]);
+    });
+}
+
 test("X retains the click when the selected Relay video has no available variants", () => {
     const { click_listener, dispatched } = loadHelper();
-    const { event } = relayVideoEvent({ hasVariant: false });
+    const { event } = relayVideoEvent({ refs: ["missing"] });
     click_listener(event);
     assert.equal(event.wasStopped(), false);
     assert.deepEqual(dispatched, []);

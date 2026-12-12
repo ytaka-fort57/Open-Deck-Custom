@@ -156,11 +156,14 @@
         const video_ref = record?.video_info?.__ref;
         const relay_video = video_ref && source?.get?.(video_ref);
         const refs = relay_video?.variants?.__refs;
-        const raw_variants = Array.isArray(refs) ? refs.map((ref) => source.get(ref)) : media.video_info?.variants;
-        if(!Array.isArray(raw_variants)) return null;
-        const variants = raw_variants.filter((variant) => is_https(variant?.url))
+        const relay_variants = https_variants(Array.isArray(refs) ? refs.map((ref) => source.get(ref)) : null);
+        const variants = (relay_variants.length > 0 ? relay_variants : https_variants(media.video_info?.variants))
             .map(({ url, bitrate, content_type }) => ({ url, bitrate, content_type }));
         return variants.length > 0 ? { ...info, video_info: { variants } } : null;
+    }
+
+    function https_variants(variants){
+        return Array.isArray(variants) ? variants.filter((variant) => is_https(variant?.url)) : [];
     }
 
     function is_https(url){
