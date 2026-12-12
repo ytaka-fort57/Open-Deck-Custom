@@ -35,12 +35,12 @@
         }
 
         //引用の場合に格納される
-        const quoted = e.target.closest('div[tabindex="0"][role="link"]');
+        const quoted = e.target.closest('div.mx-auto.aspect-video, div[tabindex="0"][role="link"]');
         // 通常のメディア付きツイート
         const img = e.target.closest('img, div[data-testid="videoComponent"]');
-        const new_media = find_fiber_media(e.target, img);
+        const new_media = find_new_client_media(e.target, img, quoted);
         if(new_media){
-            // Relay ストアから再生 URL を取得できない場合は X でそのまま開く。
+            // 再生 URL を取得できない場合は X でそのまま開く。
             if(new_media.selected_index !== -1){
                 open_viewer(e, img, new_media.media_details, new_media.selected_index);
             }
@@ -107,7 +107,7 @@
         }));
     }
 
-    function find_fiber_media(target, img){
+    function find_new_client_media(target, img, quoted){
         const media_link = target.closest('a[data-engagement-action="media"]');
         let fiber = get_props(img ?? target, "Fiber");
         // アイコン内の SVG などに Fiber がない場合は、メディアリンクを起点にする。
@@ -119,20 +119,31 @@
         for(let hop = 0; fiber && hop < 60; hop++, fiber = fiber.return){
             const props = fiber.memoizedProps;
             selected_url ??= props?.media?.media_url_https;
+            if(typeof props?.environment?.getStore === "function"){
+                environment ??= props.environment;
+            }
             const tweet_media = props?.tweet?.media_entities2;
             if(!entities && Array.isArray(tweet_media)){
                 const selected = tweet_media.find((media) => (
                     selected_url ? media?.media_url_https === selected_url : media_url_matches(img_src, media?.media_url_https)
                 ));
                 // 最寄りのポストに一致しない場合は、引用元のメディアを誤選択しない。
-                if(!selected) return null;
+                if(!selected) break;
                 selected_url = selected.media_url_https;
                 entities = tweet_media;
             }
-            if(typeof props?.environment?.getStore === "function"){
-                environment ??= props.environment;
-            }
             if(entities && environment) break;
+        }
+        if(!entities && img && quoted){
+            // 小型引用カードではメディア一覧がクリック先の祖先 Fiber ではなくカードの props にある。
+            const quoted_media = get_props(quoted, "Props")?.children?.props?.tweet?.media_entities2;
+            const selected = Array.isArray(quoted_media) && quoted_media.find((media) => (
+                img_src ? media_url_matches(img_src, media?.media_url_https) : media?.media_url_https === selected_url
+            ));
+            if(selected){
+                selected_url = selected.media_url_https;
+                entities = quoted_media;
+            }
         }
         if(!entities) return null;
 

@@ -98,7 +98,7 @@ function quotedMediaEvent({ compact = false } = {}){
         getAttribute: () => null,
         querySelector: () => null,
         closest: (selector) => {
-            if(selector === 'div[tabindex="0"][role="link"]') return quoted_props;
+            if(selector === 'div.mx-auto.aspect-video, div[tabindex="0"][role="link"]') return quoted_props;
             if(selector === 'img, div[data-testid="videoComponent"]') return image;
             if(selector === 'div[aria-labelledby][id]') return quoted_props;
             return null;
