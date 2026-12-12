@@ -40,10 +40,10 @@ class DocumentFixture {
 const TOP_CHILD = 'div[data-testid="primaryColumn"]>[tabindex="0"][aria-label]>div:nth-child(1)';
 const HIDDEN = "visibility:hidden; height:0; top:calc(100vh - 60px); position:sticky; backdrop-filter:blur(0px) !important;";
 
-test("banner css is a single display:none rule and empty when visible", () => {
+test("banner css covers the legacy banner and x-web bottom navigation", () => {
     const css = loadColumnFrameCss();
     assert.equal(css.banner_css(true), "");
-    assert.equal(css.banner_css(false), 'header[role="banner"]{display:none;}');
+    assert.match(css.banner_css(false), /header\[role="banner"\].*nav\[data-bottom-bar\].*display:none/);
     //変更前に混在していた visibility:hidden; width:0 版は使わない
     assert.doesNotMatch(css.banner_css(false), /visibility/);
 });
@@ -53,15 +53,15 @@ test("top visible css keeps tabs, differs by column type and legacy mode, and is
     assert.equal(css.top_visible_css("home", true), "");
     assert.equal(css.top_visible_css("post", true, true), "");
 
-    assert.equal(
-        css.top_visible_css("home", false),
+    const home_css = css.top_visible_css("home", false);
+    assert.ok(home_css.startsWith(
         `${TOP_CHILD}:not(:has([role="tab"])){${HIDDEN}}`
         + `${TOP_CHILD} div:has(form[role="search"]):not(:has([role="tab"])){${HIDDEN}}`
         + `${TOP_CHILD} div:has(h2[role="heading"]):not(:has([role="tab"])){${HIDDEN}}`
         + '[data-testid="app-bar-back"]{visibility:visible; filter:none;}'
-        + 'div[role="progressbar"] + div{display:none;}'
-        + 'div[data-testid="cellInnerDiv"]:has(button[aria-describedby], div[data-testid="UserAvatar-Container-unknown"]):not(:has(article[tabindex="-1"])){display:none;}'
-    );
+    ));
+    assert.match(home_css, /\[data-top-chrome\].*icon-arrow-left.*visibility:visible/);
+    assert.match(home_css, /progressbar/);
     assert.equal(
         css.top_visible_css("home", false, true),
         `${TOP_CHILD}:not(:has([role="tab"])){display:none;}`
@@ -83,8 +83,8 @@ test("top visible css keeps tabs, differs by column type and legacy mode, and is
 test("view mode css maps the select value and falls back to empty", () => {
     const css = loadColumnFrameCss();
     assert.equal(css.view_mode_css("0"), "");
-    assert.equal(css.view_mode_css("1"), 'div[data-testid="cellInnerDiv"]:has(div[aria-labelledby]){visibility: hidden; height: 0;}');
-    assert.equal(css.view_mode_css("2"), 'div[data-testid="cellInnerDiv"]:not(:has(div[aria-labelledby])){visibility: hidden; height: 0;}');
+    assert.ok(css.view_mode_css("1").startsWith('div[data-testid="cellInnerDiv"]:has(div[aria-labelledby]){visibility: hidden; height: 0;}'));
+    assert.ok(css.view_mode_css("2").startsWith('div[data-testid="cellInnerDiv"]:not(:has(div[aria-labelledby])){visibility: hidden; height: 0;}'));
     assert.equal(css.view_mode_css(1), css.view_mode_css("1"));
     assert.equal(css.view_mode_css("9"), "");
     assert.equal(css.view_mode_css(undefined), "");

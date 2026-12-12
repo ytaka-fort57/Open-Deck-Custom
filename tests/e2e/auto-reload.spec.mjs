@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures/extension-context.mjs";
 import { column, storageItems } from "./fixtures/storage-fixtures.mjs";
-import { frameForSection, rackSections } from "./fixtures/deck.mjs";
+import { frameForSection, openDeck, rackSections, sectionIdForType } from "./fixtures/deck.mjs";
 
 const AUTO_RELOAD_COLUMNS = [
     column("main_bar_empty_column"),
@@ -59,4 +59,26 @@ test("auto reload enabled in the UI pauses while composing and resumes afterward
 
     expect(blockedRequests, "fixture外network request").toEqual([]);
     expect(errors, "console/page errors").toEqual([]);
+});
+
+test("manual refresh uses the current API of an empty x-web timeline", async ({ extensionSession }) => {
+    const { context, storage, errors } = extensionSession;
+    const page = await openDeck(context, storage, storageItems([AUTO_RELOAD_COLUMNS]));
+    const id = await sectionIdForType(page, "home");
+    const frame = frameForSection(page, id);
+    await expect(frame.locator("html")).toHaveAttribute("data-opd-auto-reload-ready", "true");
+    const section = frame.locator("#opd_fixture_reload_region");
+    await section.evaluate((element) => {
+        element.removeAttribute("role");
+        element.setAttribute("aria-labelledby", "opd_fixture_reload_count");
+        const fetchTop = ({ requestContext }) => {
+            element.dataset.requestContext = requestContext;
+        };
+        element.__reactFiber$fixture = {
+            memoizedState: { memoizedState: { current: { api: { fetchTop } } } },
+        };
+    });
+    await page.locator(`#${id} .dsp_column_reload_icon`).click();
+    await expect(section).toHaveAttribute("data-request-context", "ptr");
+    expect(errors).toEqual([]);
 });

@@ -251,7 +251,7 @@ function run(settings){
     let scroll_block = true;
     //
     //初期挿入HTML作成
-    ins_html.innerHTML = `${side_bar}<div id="main_rack_element" style=""><div id="first_rack_element" style="height: 100%;display:flex;flex-direction:row;">${main_column_html}</div><div id="second_rack_element" style="display:flex;flex-direction:row;">${second_column_html}</div></div>`;
+    ins_html.innerHTML = `${side_bar}<div id="main_rack_element"><div id="first_rack_element">${main_column_html}</div><div id="second_rack_element">${second_column_html}</div></div>`;
     //HTML挿入
     document.body.insertAdjacentElement("afterbegin", ins_html);
 
@@ -294,9 +294,6 @@ function run(settings){
     //2段目が存在する場合の処理
     if(first_column_end == true && second_column_end == true){
         second_rack_mode = true;
-        document.querySelector("#first_rack_element").style.height = "50vh";
-        document.querySelector("#second_rack_element").style.height = "50vh";
-
         document.querySelector(".dsp_btn_second_rack_img").style.backgroundImage = `url(${chrome.runtime.getURL(ui_icon_define.column_single_rack)})`;
     }
     //
@@ -601,6 +598,7 @@ function run(settings){
                 }
                 //ツイート表示モードイベント
                 opd_column_tw_view_mode_opt.addEventListener("change", function(){
+                    this.setAttribute("column_tw_view_mode_val", this.value);
         save_current_profile(last_load_profile);
                     let tw_view_mode_target_object = this.closest("div[opd_column_type]").querySelector("iframe");
                     column_frame_css.apply(tw_view_mode_target_object.contentWindow.document, "opd_tw_view_mode_css", column_frame_css.view_mode_css(this.value));
@@ -700,8 +698,6 @@ function run(settings){
     //二段表示
     document.getElementById("second_rack").addEventListener("click", function(){
         if(second_rack_mode == false){
-            document.querySelector("#first_rack_element").style.height = "50vh";
-            document.querySelector("#second_rack_element").style.height = "50vh";
             const second_rack_default_html = column_settings.render(
                 default_element.second_empty_column.html,
                 column_settings.new_column_setting("second_empty_column"),
@@ -719,9 +715,6 @@ function run(settings){
                 deck_lifecycle.dispose_column_resources_in(document.querySelector("#second_rack_element"));
                 document.querySelector("#second_rack_element").textContent = "";
                 remap_timeline_state(timeline_before);
-                document.querySelector("#first_rack_element").style.height = "100vh";
-                document.querySelector("#second_rack_element").style.height = "0";
-                document.querySelector("#second_rack_element").style.height = "0";
                 save_current_profile(last_load_profile);
                 second_rack_mode = false;
                 document.querySelector(".dsp_btn_second_rack_img").style.backgroundImage = `url(${chrome.runtime.getURL(ui_icon_define.column_second_rack)})`;

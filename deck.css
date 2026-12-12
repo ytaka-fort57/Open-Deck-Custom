@@ -20,6 +20,7 @@ html{
 }
 #opd_main_element{
     background: #e4e4e4 !important;
+    inset: 0;
 }
 div[opd_column_type="dsp_column"]{
     overflow-x: scroll;
@@ -61,18 +62,22 @@ div[opd_column_type="dsp_column"]{
     background-color: #d5d5d5;
 }
 #main_rack_element{
+    display: flex;
+    flex-direction: column;
     position: fixed;
-    left:60px;
-    height:100vh;
-    max-width:calc(100vw - 60px);
-    width:calc(100vw - 60px);
-    overflow:scroll hidden;
+    inset: 0 0 0 60px;
+    overflow: auto hidden;
 }
-#first_rack_element{
-    /*overflow: hidden;*/
-}
+#first_rack_element,
 #second_rack_element{
-    /*overflow: hidden;*/
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    width: max-content;
+    min-width: 100%;
+}
+#second_rack_element:empty{
+    display: none;
 }
 .dsp_column_emptycolumn p{
     text-align: center;

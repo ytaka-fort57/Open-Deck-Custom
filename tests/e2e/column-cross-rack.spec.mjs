@@ -30,6 +30,10 @@ test("cross-rack drop moves the column and keeps its own back history", async ({
     await page.locator("#second_rack").click();
     await expect(page.locator('#second_rack_element div[opd_column_type="second_empty_column"]')).toHaveCount(1);
     await expectSavedTypes(storage, ["main_bar_empty_column", "home", "explore", "empty_column", "second_empty_column"]);
+    await expect.poll(() => page.locator("#main_rack_element").evaluate((rack) => {
+        const lastRow = rack.querySelector("#second_rack_element");
+        return lastRow.getBoundingClientRect().bottom - rack.getBoundingClientRect().top - rack.clientHeight;
+    })).toBeLessThanOrEqual(1);
 
     const homeSectionId = await sectionIdForType(page, "home");
     const secondEmptySectionId = await sectionIdForType(page, "second_empty_column", "#second_rack_element");

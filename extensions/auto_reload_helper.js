@@ -1,8 +1,6 @@
 //自動更新機能用
 (() => {
-    let path_old = null;
     let opd_reload_token = null;
-    let reload_func = ()=>{};
     let isFocusDisabled = false;
     
     //ユーザー操作でフォーカス無効化を解除する
@@ -58,6 +56,7 @@
     //更新関数は祖先 Fiber の onRefresh、または命令ハンドルの fetchTop / refreshOrGoTop。
     //fetchTop は先頭の取得で、refreshOrGoTop は先頭にいないとスクロールだけになる。
     const REFRESH_FIBER_HOP_LIMIT = 40;
+    const REFRESH_HOOK_LIMIT = 40;
 
     function legacy_region_refresh(section){
         const props = get_props(section, "Props");
@@ -71,11 +70,11 @@
         }
         if(typeof handle.fetchTop === "function"){
             return function(){
-                handle.fetchTop();
+                return handle.fetchTop({ requestContext: "ptr" });
             };
         }
         if(typeof handle.refreshOrGoTop === "function"){
-            return handle.refreshOrGoTop;
+            return () => handle.refreshOrGoTop();
         }
         return null;
     }
@@ -85,15 +84,27 @@
         if(typeof from_props === "function"){
             return from_props;
         }
-        return refresh_from_handle(fiber?.ref?.current)
+        return refresh_from_handle(fiber?.memoizedProps?.api?.current)
+            ?? refresh_from_handle(fiber?.ref?.current)
             ?? refresh_from_handle(fiber?.stateNode);
+    }
+
+    function refresh_from_hooks(fiber){
+        let hook = fiber.memoizedState;
+        for(let hop = 0; hook && hop < REFRESH_HOOK_LIMIT; hop++, hook = hook.next){
+            const api = hook.memoizedState?.current?.api;
+            if(typeof api?.fetchTop === "function"){
+                return refresh_from_handle(api);
+            }
+        }
+        return null;
     }
 
     function refresh_by_fiber(start){
         let fiber = get_props(start, "Fiber");
         let hop = 0;
         while(fiber && hop < REFRESH_FIBER_HOP_LIMIT){
-            const refresh = refresh_from_fiber(fiber);
+            const refresh = refresh_from_fiber(fiber) ?? refresh_from_hooks(fiber);
             if(typeof refresh === "function"){
                 return refresh;
             }
@@ -116,33 +127,17 @@
                     return from_region;
                 }
             }
-            const item = document.querySelector('li[data-index]');
-            if(!item){
-                return null;
-            }
-            return refresh_by_fiber(item);
+            // 空のタイムラインでも section の親が fetchTop を保持する。
+            return refresh_by_fiber(document.querySelector('main section[aria-labelledby]'))
+                ?? refresh_by_fiber(document.querySelector('li[data-index]'));
         }catch(err){
             console.warn('resolve_reload_func threw->', err);
             return null;
         }
     }
-    // URLで画面の遷移を監視する
-    new MutationObserver(function(){
-        const path_search = `${location.pathname}${location.search}`;
-        if(path_old === path_search){
-            return;
-        }
-        const refresh = resolve_reload_func();
-        if (!refresh){
-            // 関数が存在しない場合、無意味な関数を設定しておく
-            reload_func = ()=>{};
-            return;
-        }
-        reload_func = refresh;
-        path_old = path_search;
-    }).observe(document, {childList: true, subtree: true});
     //ReactProps取得関数
     function get_props(elem, type){
+        if(!elem) return null;
         const prop_type = type === "Props" ? type : "Fiber";
         const propsKey = Object.getOwnPropertyNames(elem).find(k => k.includes(`__react${prop_type}$`));
         return propsKey ? elem[propsKey] : null;
@@ -158,17 +153,15 @@
     }, true);
     //自動更新イベントを追加する
     window.addEventListener('opd_column_reload', (e) => {
-        const detail = JSON.parse(e.detail);
-        if(opd_reload_token && opd_reload_token !== detail.token) return;
-
-        //描画中のタイムラインから取り直し、取れない場合のみ前回値を使う
-        const refresh = resolve_reload_func() ?? reload_func;
-        if(typeof refresh !== 'function') return;
-        reload_func = refresh;
-
         try {
+            const detail = JSON.parse(e.detail);
+            if(opd_reload_token && opd_reload_token !== detail.token) return;
+
+            // 遷移中に取得できない場合は以前のカラム内容を更新しない。
+            const refresh = resolve_reload_func();
+            if(!refresh) return;
             isFocusDisabled = true;
-            refresh();
+            Promise.resolve(refresh()).catch((err) => console.warn('reload_func rejected->', err));
         } catch (err) {
             console.warn('reload_func threw->', err);
         }

@@ -89,3 +89,71 @@ test("quoted and direct media from both timeline columns open in the shared deck
     expect(blockedRequests, "fixture外network request").toEqual([]);
     expect(errors, "console/page errors").toEqual([]);
 });
+
+test("x-web quoted media opens the selected image from the Relay tweet", async ({ extensionSession }) => {
+    const { context, storage, errors, blockedRequests } = extensionSession;
+    const page = await openDeck(context, storage, goldenStorageItems());
+    const frame = frameForSection(page, await sectionIdForType(page, "home"));
+    const image = frame.locator("#opd_fixture_quote_image");
+    await image.evaluate((element) => {
+        const quote = element.parentElement;
+        delete quote.__reactProps$opdfixture;
+        quote.removeAttribute("tabindex");
+        quote.removeAttribute("role");
+        const photo = (media_url_https) => ({ type: "photo", media_url_https });
+        const clicked = photo(element.src);
+        const other = photo("https://pbs.twimg.com/media/opd-e2e-quote-1.jpg");
+        element.__reactFiber$fixture = {
+            memoizedProps: { media: clicked },
+            return: { memoizedProps: { tweet: { media_entities2: [other, clicked] } } },
+        };
+    });
+    await image.click();
+    const viewer = page.locator("#opd_media_viewer");
+    const preview = viewer.locator("[data-media]");
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute("src", mediaUrl("opd-e2e-quote-2"));
+    await expect.poll(() => preview.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+    await page.keyboard.press("ArrowLeft");
+    await expect(preview).toHaveAttribute("src", mediaUrl("opd-e2e-quote-1"));
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+    expect(blockedRequests).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test("a compact x-web quote opens and closes the selected image from its card props", async ({ extensionSession }) => {
+    const { context, storage, errors, blockedRequests } = extensionSession;
+    const page = await openDeck(context, storage, goldenStorageItems());
+    const frame = frameForSection(page, await sectionIdForType(page, "home"));
+    const image = frame.locator("#opd_fixture_quote_image");
+    await image.evaluate((element) => {
+        const quote = element.parentElement;
+        quote.removeAttribute("tabindex");
+        quote.removeAttribute("role");
+        quote.classList.add("mx-auto", "aspect-video");
+        const photo = (media_url_https) => ({ type: "photo", media_url_https });
+        const other = photo("https://pbs.twimg.com/media/opd-e2e-quote-1.jpg");
+        const clicked = photo(element.src);
+        quote.__reactProps$opdfixture = {
+            children: { props: { tweet: { media_entities2: [other, clicked] } } },
+        };
+        element.__reactFiber$fixture = {
+            memoizedProps: { media: clicked },
+            return: { memoizedProps: quote.__reactProps$opdfixture },
+        };
+    });
+
+    await image.click();
+    const viewer = page.locator("#opd_media_viewer");
+    const preview = viewer.locator("[data-media]");
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute("src", mediaUrl("opd-e2e-quote-2"));
+    await expect.poll(() => preview.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+    await page.keyboard.press("ArrowLeft");
+    await expect(preview).toHaveAttribute("src", mediaUrl("opd-e2e-quote-1"));
+    await viewer.locator("[data-close]").click();
+    await expect(viewer).toHaveCount(0);
+    expect(blockedRequests).toEqual([]);
+    expect(errors).toEqual([]);
+});
