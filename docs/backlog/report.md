@@ -21,7 +21,6 @@
 
 | ID | カテゴリ | 対象 | 優先度 | 状態 | タイトル | 影響 | 根拠 | 元文書 | 提案 | 検証 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| BL-024 | release | config | P3 | in-progress | 本家レビューworkflow(sync-upstream.yml)の初回動作が未確認 | 本家更新の通知が来ない、または毎回新しい Issue が立つ可能性がある。 | code: [.github/workflows/sync-upstream.yml](../../.github/workflows/sync-upstream.yml)<br>code: [.github/upstream-base](../../.github/upstream-base) | docs/backlog.md#4 | GitHub で workflow_dispatch を実行し、更新なし/ありの両方の挙動を確認して manual 検証を記録する。 | 未確認 |
 | BL-028 | persistence | helper | P3 | triaged | 文章校正のハッシュタグがXページのlocalStorageに保存されプロファイル単位で持てない | プロファイルを切り替えても同じハッシュタグが出る。現状は要望なし。 | code: [extensions/text_review_helper.js:37-37](../../extensions/text_review_helper.js#L37)<br>code: [extensions/text_review_helper.js:157-185](../../extensions/text_review_helper.js#L157) | docs/backlog.md#7 | 必要になった時点で storage_repository との境界を設計する。 | 未確認 |
 | BL-029 | feature | custom | P3 | triaged | タイムラインのリアルタイム流し込み(X Pro相当)が未実装 | TweetDeck / X Pro のような常時流し込みにならない。 | code: [extensions/auto_reload_helper.js:50-70](../../extensions/auto_reload_helper.js#L50) | docs/backlog.md#3 | 周期更新の安定化を優先し見送る。着手時は GraphQL 応答監視の設計から始める。 | 未確認 |
 
